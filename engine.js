@@ -712,6 +712,7 @@ export const reasons = (m, pick, kind, n = 3) =>
 // ---- coupons ----
 const BANDS = [1.3, 1.6, 2, 2.6, 4],
   PER_BAND = 8;
+const same = x => Math.round(x * 1e9) / 1e9; // the same prices in another order: the same total odds
 function couponStake(value, odds, mode, fraction) {
   const net = odds * stakeTax(mode) - 1;
   return net > 0 ? Math.min(Math.max((fraction * value) / net, 0), S.betting.max_stake) : 0;
@@ -755,7 +756,7 @@ function coupons(legs, lo, hi, mode, top, most, by, near) {
     }
   }
   const key = near ? c => Math.abs(Math.log(c.odds / near)) : c => -c[by];
-  found.forEach(c => (c.key = key(c)));
+  found.forEach(c => (c.key = same(key(c))));
   found.sort((a, b) => a.key - b.key || b.win - a.win);
   const out = [];
   for (const c of found) {
@@ -812,9 +813,9 @@ function search(legs, wish, top, anywhere = false, by = null) {
       });
     }
   }
-  const best = anywhere ? c => Math.abs(Math.log(c.odds / middle)) : c => -c[by],
+  const best = c => same(anywhere ? Math.abs(Math.log(c.odds / middle)) : -c[by]),
     abroad = c => c.bookmaker === S.reference;
-  return found.sort((a, b) => abroad(a) - abroad(b) || best(a) - best(b)).slice(0, top);
+  return found.sort((a, b) => abroad(a) - abroad(b) || best(a) - best(b) || b.win - a.win).slice(0, top);
 }
 function reach(legs, most) {
   const out = [],
