@@ -19,7 +19,7 @@ import {
   two,
 } from "./ui.js";
 import * as wallet from "./wallet.js";
-import { coupons, HELPLINE, moment, MONEY, monthName, number, percent, zloty } from "./words.js";
+import { coupons, fixed, HELPLINE, moment, MONEY, monthName, number, percent, zloty } from "./words.js";
 
 const $ = s => document.querySelector(s);
 const sum = x => x.reduce((a, b) => a + b, 0);
@@ -166,7 +166,7 @@ function results(b) {
     out.push(
       tiles([
         [`${b.all.won} z ${b.all.coupons}`, "kuponów na plus"],
-        [zloty(+((100 * b.all.back) / b.all.staked).toFixed(1)), "wróciło z każdych 100 zł"],
+        [zloty(+fixed((100 * b.all.back) / b.all.staked, 1)), "wróciło z każdych 100 zł"],
       ]),
       course(b.course),
       table(

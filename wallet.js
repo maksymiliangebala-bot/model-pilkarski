@@ -2,7 +2,7 @@
 
 import { playerPick } from "./builder.js";
 import { handicap, mask, payout, settings, stakeTax, utc } from "./engine.js";
-import { fixed } from "./words.js";
+import { fixed, percent, zloty } from "./words.js";
 
 export const OPEN = ["open", "check"],
   CLOSED = ["won", "lost", "void", "cashed"];
@@ -204,17 +204,16 @@ export function doubts(w, stake, real, now) {
   if (!real) return [];
   const b = budget(w, now),
     big = settings().betting.max_daily,
-    whole = x => Math.round(x),
     out = [];
   if (b.limit && b.spent + stake > b.limit)
     out.push(
-      `Z tym kuponem przekraczasz swój miesięczny limit ${whole(b.limit)} zł: w tym miesiącu wydane jest już ${whole(Math.max(b.spent, 0))} zł.`,
+      `Z tym kuponem przekraczasz swój miesięczny limit ${zloty(b.limit)}: w tym miesiącu wydane jest już ${zloty(Math.max(b.spent, 0))}.`,
     );
   if (b.funded && stake > b.balance + 0.005)
-    out.push(`W budżecie jest ${whole(Math.max(b.balance, 0))} zł, mniej niż ta stawka.`);
+    out.push(`W budżecie jest ${zloty(Math.max(b.balance, 0))}, mniej niż ta stawka.`);
   else if (b.funded && stake > big * (b.balance + b.all.in_play))
     out.push(
-      `To więcej niż ${whole(100 * big)}% budżetu na jeden kupon. Kilka przegranych z rzędu zdarza się każdemu, a przy takich stawkach zjadają cały budżet.`,
+      `To więcej niż ${percent(big)} budżetu na jeden kupon. Kilka przegranych z rzędu zdarza się każdemu, a przy takich stawkach zjadają cały budżet.`,
     );
   return out;
 }

@@ -104,7 +104,7 @@ export function still(m, picks) {
 export function together(legs) {
   const p = legs.map(x => x.win + (x.push || 0)),
     all = p.reduce((a, b) => a * b, 1);
-  if (!all) return { win: 0, low: 0, high: 0 }; // something that cannot happen
+  if (p.some(x => x < 1e-9)) return { win: 0, low: 0, high: 0 }; // something that cannot happen
   const off = side =>
     Math.sqrt(legs.reduce((s, x, k) => s + Math.log(Math.max(x[side] + (x.push || 0), 1e-9) / p[k]) ** 2, 0));
   return { win: all, low: all * Math.exp(-off("low")), high: Math.min(all * Math.exp(off("high")), 1) };

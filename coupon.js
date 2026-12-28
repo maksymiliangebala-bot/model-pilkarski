@@ -34,6 +34,7 @@ import {
   couponState,
   couponSteps,
   couponWhy,
+  fixed,
   games,
   notYours,
   number,
@@ -149,8 +150,7 @@ function proposal(c, heading, money) {
     [backOf(c.ev), "wraca średnio z każdych 100 zł"],
     [backOf(c.ev_singles), "tyle wraca z tych samych typów granych osobno"],
   ];
-  if (c.stake)
-    numbers.push([zloty(+(c.stake * money).toFixed(2)), `proponowana stawka, ${percent(c.stake, 2)} budżetu`]);
+  if (c.stake) numbers.push([zloty(+fixed(c.stake * money, 2)), `proponowana stawka, ${percent(c.stake, 2)} budżetu`]);
   const picks = c.legs.map(l =>
     judged(
       app.board.find(m => m.match_id === l.match_id),

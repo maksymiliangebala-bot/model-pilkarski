@@ -368,7 +368,7 @@ function typedMarket(typed, keys, lineup) {
     mean = f => now.reduce((s, x) => s + f(x), 0) / now.length;
   return {
     at: now.length === 1 ? now[0].at : new Date(mean(x => Date.parse(utc(x.at) + "Z"))).toISOString().slice(0, 23),
-    odds: keys.map((_, k) => mean(x => x.odds[k])),
+    odds: keys.map((_, k) => 1 / mean(x => 1 / x.odds[k])), // of the chances: that of the prices may be no market
   };
 }
 

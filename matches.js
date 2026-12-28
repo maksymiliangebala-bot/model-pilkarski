@@ -37,6 +37,7 @@ import {
   decision,
   deedName,
   factors,
+  fixed,
   inShort,
   lineupText,
   minutes,
@@ -91,7 +92,7 @@ export function judged(m, x, money = null) {
   if (money != null) {
     const end = x.stake ? "ją zmniejszył" : "wykorzystany",
       limit = x.limited ? `, limit ${percent(app.about.betting.max_daily)} na dzień ${end}` : "";
-    list.push([zloty(+(x.stake * money).toFixed(2)), `stawka, ${percent(x.stake, 2)} budżetu${limit}`]);
+    list.push([zloty(+fixed(x.stake * money, 2)), `stawka, ${percent(x.stake, 2)} budżetu${limit}`]);
   }
   return (
     `<div class="banner">${money != null ? chip("✓ opłaca się", "good") : ""}<b>${esc(name(m, x.pick))}</b><span>po ${number(x.odds)}${money != null ? ` (${esc(bookName(x.bookmaker))})` : ""}</span></div>` +
