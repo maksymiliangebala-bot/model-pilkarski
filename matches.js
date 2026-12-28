@@ -1,4 +1,5 @@
 // The list of matches and the page of one match, with the bet builder.
+import { talkFold } from "./chat.js";
 import { COMBINED, doubts, effects, GOALS, newer, reasons } from "./engine.js";
 import { chances, DEEDS, offered, people, tap } from "./slip.js";
 import { app, keep, st } from "./state.js";
@@ -447,6 +448,7 @@ export function matchPage(m, money) {
         .join("")}</ul><div class="chips">${states.join("")}</div>`,
       m.warnings.map(warn).join("") + m.notes.map(x => note(esc(x))).join(""),
     ),
+    talkFold(m),
     ...plays.map(x => card(null, judged(m, x, money))),
     build(m),
     because(m),

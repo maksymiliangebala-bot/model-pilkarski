@@ -3,6 +3,7 @@
 // on the reader.
 import { caution, connect } from "./account.js";
 import * as bring from "./bring.js";
+import * as chat from "./chat.js";
 import * as coupon from "./coupon.js";
 import { judge, setup, shareDays, utc } from "./engine.js";
 import * as info from "./info.js";
@@ -153,7 +154,7 @@ app.tell = (text, back = null) => {
 };
 
 // ---- what clicks and typing do ----
-const all = key => Object.assign({}, ...[matches, coupon, mine, bring].map(x => x[key]));
+const all = key => Object.assign({}, ...[matches, chat, coupon, mine, bring].map(x => x[key]));
 const CHOICES = all("choices"),
   TYPING = all("typing"),
   CHANGES = all("changes"),
@@ -229,6 +230,7 @@ export async function begin(load = get) {
     hash: location.hash,
     top: scrollY,
     open: $$("#view details[open]").map(about),
+    talks: chat.saved(),
   }));
   const was = await new Promise(done => (hot?.ready ? hot.ready(x => done(x ?? {})) : done(hot?.data ?? {})));
   const had = was.st?.slip ? recall(was.st, was.purse) : recall();
@@ -245,7 +247,9 @@ export async function begin(load = get) {
   } catch {
     // the page begins with the list
   }
+  chat.recall(was.talks);
   draw();
+  chat.connect();
   for (const d of $$("#view details")) if (was.open?.includes(about(d))) d.open = true;
   if (was.top) scrollTo(0, was.top);
   await connect(had);

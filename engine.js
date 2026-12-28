@@ -406,7 +406,7 @@ export function judge(raw, typed, now) {
   const qo = goalsAt ? removeMargin(G.odds)[0] : NaN,
     both = Number.isFinite(qo);
   const fresh = some && h(raw.kickoff, oldest) <= L.fresh_h && !(raw.lineup_at && oldest < raw.lineup_at);
-  const kind = !some ? "none" : !both ? "1x2" : raw.tier === "C" ? "alone" : fresh ? "fresh" : "early";
+  const kind = !some ? "none" : !both ? "1x2" : !raw.fix.early ? "alone" : fresh ? "fresh" : "early";
   // Without a price the model stands alone, its number of goals moved to the level of the market in the last weeks
   const level = some ? 1 : raw.level,
     goalPicks = raw.goal_picks[{ none: "model", alone: "alone" }[kind] || "blend"];
@@ -426,7 +426,7 @@ export function judge(raw, typed, now) {
         [S.names.MODEL_SAYS]: [w.difference[1] * (x - y), w.total[1] * (x + y), 0],
         [S.names.CALIBRATION]: [w.difference[0], w.total[0], w.draw],
       };
-    } else if (kind !== "alone") fix = { ...raw.fix[kind] }; // nothing is proved to improve the price of a small league
+    } else if (kind !== "alone") fix = { ...raw.fix[kind] }; // nothing is proved to improve the price in these leagues
     const [d, t, dr] = Object.values(fix).reduce((s, x) => s.map((v, k) => v + x[k]), [0, 0, 0]);
     final = [qh * Math.exp((t + d) / 2), qa * Math.exp((t - d) / 2), qrho + dr];
   }
