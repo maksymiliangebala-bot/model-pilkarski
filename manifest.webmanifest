@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Model piłkarski",
+  "short_name": "Model",
+  "description": "Szanse w meczach, własne kupony z kilku typów, kupony ze zrzutów ekranu i budżet.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f5132",
+  "theme_color": "#0f5132",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
