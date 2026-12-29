@@ -53,7 +53,8 @@ const LABELS = {
 
 /** Lower case without Polish and other marks. */
 export const plain = (s) =>
-  s.toLowerCase().replace(/ł/g, "l").replace(/ø/g, "o").replace(/ß/g, "ss").normalize("NFD")
+  s.toLowerCase().replace(/ł/g, "l").replace(/ø/g, "o").replace(/ß/g, "ss").replace(/æ/g, "ae").replace(/ı/g, "i")
+    .replace(/[đð]/g, "d").replace(/þ/g, "th").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim(); // prettier-ignore
 
 /** Without the signs that icons leave behind at both ends. */
@@ -63,7 +64,7 @@ const number = (whole, rest = "00") => +`${whole.replace(/[ .]/g, "")}.${rest}`;
 // ---------------------------------------------------------------- names of clubs and players
 
 /** At most one letter differs (two in a long word), or one is the beginning of the other. */
-function same(a, b) {
+export function same(a, b) {
   if (a === b) return 1;
   const [s, l] = a.length < b.length ? [a, b] : [b, a];
   if (s.length >= 3 && l.startsWith(s)) return 0.9;
@@ -78,10 +79,10 @@ function same(a, b) {
   return row.at(-1) <= (s.length >= 8 ? 2 : 1) ? 0.85 : 0;
 }
 
-const words = (s) =>
+export const words = (s) =>
   plain(s).replace(/['’.]/g, "").split(/[^a-z0-9]+/).filter(Boolean)
     .map((w) => CITIES[w] ?? { utd: "united", man: "manchester", st: "saint", mgladbach: "monchengladbach" }[w] ?? w); // prettier-ignore
-const weight = (w) => (LIGHT.has(w) ? 0.1 : HALF.has(w) ? 0.5 : 1);
+export const weight = (w) => (LIGHT.has(w) ? 0.1 : HALF.has(w) ? 0.5 : 1);
 const total = (list) => list.reduce((s, w) => s + weight(w), 0);
 
 /** How alike two names are, 0 to 1. "City" is not "United": what is left over on both sides counts against them. */
