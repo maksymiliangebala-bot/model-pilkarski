@@ -1,9 +1,10 @@
 // The page as an app on the phone: it fetches new data by itself, keeps the last ones for the time without the
 // internet, and shows how to put its icon on the home screen. phone.py lays this file next to those of the page.
 import { again, begin, busy, renew, stamp } from "./page.js";
+import * as news from "./news.js";
 import { app, keep, purse, st } from "./state.js";
 import { button, card } from "./ui.js";
-import { clock } from "./words.js";
+import { clock, minutes } from "./words.js";
 
 const NOW = "now.json", // matches and settings in one file, so that they always belong together
   BOX = "model-data", // what earlier visits have fetched
@@ -14,6 +15,7 @@ const $ = s => document.querySelector(s),
   apple =
     /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 app.phone = true;
+app.note = news.remember;
 if (installed) app.home = $("#home").textContent = "w tej aplikacji";
 
 // ---- the data ----
@@ -40,7 +42,9 @@ const late = fetched(NOW),
   first = Promise.any([late, early]);
 async function load(name) {
   const part = { "matches.json": "matches", "about.json": "about" }[name];
-  return part ? (await first)[part] : fetched(name).catch(() => kept(name));
+  if (part) return news.over(await first)[part];
+  const x = await fetched(name).catch(() => kept(name));
+  return name === "results.json" ? news.results(x) : x;
 }
 
 // Puts new data on the screen, but not under the fingers of somebody who is typing. true: there were some
@@ -49,7 +53,8 @@ function take(x) {
   if (x.about.made_at <= app.about.made_at) return stamp();
   if (busy()) document.addEventListener("focusout", () => setTimeout(take, 300, x), { once: true });
   else {
-    renew([x.matches, x.about]);
+    const { matches, about } = news.over(x);
+    renew([matches, about]);
     again();
     app.tell(`Są nowe dane, z ${clock(x.about.made_at)}.`);
   }
@@ -61,8 +66,10 @@ function lost() {
 }
 async function ask(aloud = false) {
   if (!app.about) return location.reload(); // nothing has come so far
+  const now = news.round(aloud);
   try {
-    if (!take(await fetched(NOW)) && aloud) app.tell("Masz najnowsze dane.");
+    if (!take(await fetched(NOW)) && aloud)
+      app.tell((await now) ? "Kursy i składy są z tej chwili." : "Masz najnowsze dane.");
   } catch {
     lost();
     if (aloud) app.tell(`Nie ma internetu. Zostają dane z ${clock(app.about.made_at)}.`);
@@ -126,7 +133,13 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => ask());
 setInterval(() => document.hidden || ask(), 10 * 60000);
+setInterval(() => {
+  if (document.hidden || !app.about) return;
+  news.round(); // asks only for what is due
+  if (minutes(app.clock(), app.now) >= 10) app.refresh(); // on a screen left open the matches that have begun go
+}, 60000);
 
 await begin(load);
+if (app.about) news.round();
 late.then(take, lost);
 if (installed) navigator.storage?.persist?.(); // the coupons are nowhere else

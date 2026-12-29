@@ -44,8 +44,13 @@ function judgeAll(id = null) {
   stamp();
 }
 export function stamp() {
-  const { made_at } = app.about;
-  $("#stamp").textContent = `${app.offline ? "bez internetu, " : ""}dane z ${dayShort(made_at)}, ${clock(made_at)}`;
+  const { made_at } = app.about,
+    made = `z ${dayShort(made_at)}, ${clock(made_at)}`;
+  $("#stamp").textContent = app.offline
+    ? `bez internetu, dane ${made}`
+    : matches.live()
+      ? `kursy i składy z ${clock(app.live)}, reszta ${made}`
+      : `dane ${made}`;
 }
 
 // ---- results of played matches settle the coupons ----

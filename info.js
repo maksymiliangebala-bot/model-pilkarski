@@ -57,10 +57,12 @@ export const readingPage = () => ({
   body: `<div class="cols">${ANSWERS.map(([q, a]) => card(q, `<p>${a}</p>`)).join("")}</div>`,
 });
 
+const asks = () =>
+  `O kursy, składy i wyniki meczów z Twoich kuponów pyta też ESPN, wprost z telefonu, gdy jest otwarta. ${app.live ? `Ostatnia odpowiedź: ${clock(app.live)}.` : "Na razie bez odpowiedzi."}`;
 export function livePage() {
   const { live, made_at, hours } = app.about,
     who = app.phone
-      ? "Nowe dane aplikacja pobiera sama, gdy tylko są gotowe."
+      ? `Nowe dane aplikacja pobiera sama, gdy tylko są gotowe. ${asks()}`
       : hours
         ? `Program sprawdza źródła ${rhythm()}. Nową wersję strony zatwierdza jej właściciel.`
         : "Ta strona sama niczego nie zbiera, robi to program na komputerze.";

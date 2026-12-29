@@ -12,6 +12,7 @@ export const app = {
   load: null, // name of a data file -> its contents
   phone: false, // is this the app for the phone? (phone/app.js)
   offline: false, // without the internet it shows the data of an earlier visit
+  live: null, // when the phone itself last got prices and line-ups from their source (phone/news.js)
   home: "w tej przeglądarce", // where coupons and money are kept
   account: "", // are they on the account of the reader? "wait", "on", "late", "none"; "": there is no such thing here
   note() {}, // hears of every change (account.js)

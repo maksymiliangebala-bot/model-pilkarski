@@ -103,14 +103,19 @@ export function judged(m, x, money = null) {
 }
 
 // ---- the list ----
-export const behind = () => minutes(app.now, app.about.made_at) > 60 * app.about.betting.max_price_gap_h; // no price of these data can be of this hour any more
-export const missed = () => (app.about.hours ? minutes(app.now, app.about.made_at) > 125 : behind()); // a page made every hour is late
+const REST = 36 * 60; // minutes after which also the strength of the teams is out of date: a round has been played
+const hourAgo = t => minutes(app.now, t) > 60 * app.about.betting.max_price_gap_h;
+export const live = () => !!app.live && !hourAgo(app.live); // the phone asks for prices and line-ups itself
+export const behind = () => !live() && hourAgo(app.about.made_at); // no price of these data can be of this hour any more
+export const missed = () =>
+  live() || app.about.hours ? minutes(app.now, app.about.made_at) > (live() ? REST : 125) : behind(); // a page made every hour is late
 export const rhythm = () =>
   (([a, b]) => `co godzinę od ${a} do ${b}, a przed meczami także po ogłoszeniu składów`)(app.about.hours); // once the owner has allowed the new page
 function stale() {
   const A = app.about,
     hour = +clock(app.now).slice(0, 2),
     night = A.hours && minutes(app.now, A.made_at) < 720 && (hour <= A.hours[0] || hour >= A.hours[1]);
+  if (live()) return "kursy i składy są nowe, ale drużyny bez ostatnich wyników";
   if (night) return `nowe będą rano, po ${A.hours[0]}`;
   return "nowszych kursów, składów i wyników tu nie ma";
 }
@@ -346,11 +351,12 @@ function past(m) {
     if (out.at(-1)?.slice(1).join() !== r.join()) out.push([at, ...r]);
   };
   for (const x of m.history) add(moment(x.made_at), x, x.price_at ? "kursy z " + moment(x.price_at) : "bez kursów");
-  if (m.price_source === "typed")
+  const typed = m.price_source === "typed";
+  if (typed || (live() && m.price_at))
     add(
       "teraz",
       { variant: m.variant, ...Object.fromEntries(Object.entries(m.chances).map(([k, x]) => [k, x.p])) },
-      "Twoje kursy",
+      typed ? "Twoje kursy" : `kursy z ${moment(m.price_at)}`,
     );
   const rows = out.reverse().map(([at, basis, ...c]) => [two(at, basis), ...c]),
     head = ["Policzone", "1", "X", "2", "Powyżej 2,5 gola"],
@@ -398,6 +404,18 @@ function form(m) {
 <div class="grid5">${typed("1", m.home)}${typed("X", "remis")}${typed("2", m.away)}${typed("over_2.5", "powyżej 2,5 gola")}${typed("under_2.5", "poniżej 2,5 gola")}</div>
 <div class="grid2"><div class="field"><label for="o_pick">Inny typ</label><select id="o_pick" data-ch="odds" data-k="pick"><option value="">wybierz…</option>${group("Wynik", ["1X", "12", "X2"])}${group("Handicap azjatycki", ah)}${group("Gole", goals)}${group("Dwa typy naraz", COMBINED)}</select></div>${typed("odds", "Kurs innego typu")}</div>
 <div id="msg" role="status">${verdicts(m)}</div><div class="buttons"><button class="main">Oceń kursy</button>${m.typed.length ? button("forget", `Usuń moje kursy (${m.typed.length})`) : ""}</div>${books}</form>`;
+}
+// Line-ups that came after the data of the program (phone/news.js)
+function eleven(m) {
+  const side = t =>
+    `<div><h4>${esc(m[t.side])}${t.shape ? ` <span class="muted">${esc(t.shape)}</span>` : ""}</h4><p>${esc(t.men.map(([, who]) => who).join(", "))}</p></div>`;
+  return card(
+    "Ogłoszone składy",
+    `<div class="cols">${m.eleven.map(side).join("")}</div>`,
+    note(
+      `Znane od ${clock(m.lineup_at)}. Liczą się już w szansach zawodników i w nowszych kursach, od których zaczyna prognoza. Siłę drużyn program policzył przed nimi.`,
+    ),
+  );
 }
 export function matchPage(m, money) {
   const A = app.about,
@@ -448,6 +466,7 @@ export function matchPage(m, money) {
     ),
     talkFold(m),
     ...plays.map(x => card(null, judged(m, x, money))),
+    m.eleven && eleven(m),
     build(m),
     because(m),
     `<details class="fold" id="own"${m.typed.length ? " open" : ""}><summary>Wpisz kursy swojego bukmachera</summary>${form(m)}</details>`,
@@ -493,7 +512,11 @@ export function matchPage(m, money) {
       more("Przedziały goli", lines(m, ranges, "Przedział")),
       more("Połowy", lines(m, ["h1_over_0.5", "h1_over_1.5", "h2_over_0.5", "h2_over_1.5", "h2_over_2.5"], "Połowa")),
     ),
-    fold("Zawodnicy i ich forma", m.players.replace("<p data-effect></p>", `<p>${esc(playersEffect(m))}</p>`)),
+    fold(
+      "Zawodnicy i ich forma",
+      m.eleven ? note("Tabela jest sprzed ogłoszenia składów: kolumna „Gra” pokazuje szansę na grę od początku.") : "",
+      m.players.replace("<p data-effect></p>", `<p>${esc(playersEffect(m))}</p>`),
+    ),
     fold("Drużyny, tabela, sędzia i pogoda", m.facts),
     explained(m) &&
       fold(
