@@ -183,8 +183,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .off{flex:none;width:44px;height:44px;margin:-8px -10px -8px 0;background:none;border:0;color:var(--muted);font-size:17px} .off:hover{color:var(--bad)} .bm .leg li{align-items:center}
 .link{font:inherit;font-weight:600;color:var(--brandink);background:none;border:0;min-height:44px;padding:0 10px 0 0}
 
-/* the conversation */
-#talk{display:flex;flex-direction:column;gap:8px;margin:14px 0} #talk:empty{margin:0} #talk>.me,#talk>.it{max-width:min(62ch,92%);padding:10px 14px;border-radius:14px;overflow-wrap:anywhere;scroll-margin:100px} #talk .me,#talk .it p{margin:0;white-space:pre-line} #talk .me{align-self:flex-end;background:var(--brand);color:#fff} #talk .it{align-self:flex-start;background:var(--soft)} #talk .it>small{display:block;font-size:13px;font-weight:600;color:var(--muted)} #talk .picks{margin-top:10px} #talk .ticket{margin:0} #talk .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px} #talk .taken{margin:0;align-self:center;font-weight:600;color:var(--brandink)} #chat form{margin:14px 0 4px} #chat textarea{min-height:46px}
+/* questions about a match */
+#talk{display:flex;flex-direction:column;gap:8px;margin:14px 0} #talk:empty{margin:0} #talk p{margin:0;max-width:min(62ch,92%);padding:10px 14px;border-radius:14px;white-space:pre-line;overflow-wrap:anywhere;scroll-margin:100px} #talk .me{align-self:flex-end;background:var(--brand);color:#fff} #talk .it{align-self:flex-start;background:var(--soft)} #talk small{display:block;font-size:13px;font-weight:600;color:var(--muted)} #chat form{margin:14px 0 4px}
 
 /* the coupon, the budget, a coupon from a picture */
 .bm .fold{container-type:inline-size} .bm dd .up,.bm dd .down{white-space:normal} #own form{padding-bottom:4px} #told{margin-top:14px} .bm .verdict{border-radius:12px;padding:10px 14px;max-width:none} #told p,.ticket [role=status] p{margin:0 0 8px} .tickets{margin-top:14px} .bm .cols>.ticket{margin:0} .bm .ticket .note{margin:10px 0 0}

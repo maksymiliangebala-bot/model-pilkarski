@@ -1,10 +1,9 @@
 // The coupon that the reader puts together, what a price for it is worth, and the coupons that the program makes.
 import { playerPick } from "./builder.js";
-import { talkCard } from "./chat.js";
 import { find } from "./engine.js";
-import { days, judged, onDay } from "./matches.js";
+import { days, judged, onDay, setPicks } from "./matches.js";
 import { judge, withPlayers, worth } from "./slip.js";
-import { app, keep, purse, setPicks, st } from "./state.js";
+import { app, keep, purse, st } from "./state.js";
 import {
   amount,
   books,
@@ -192,7 +191,7 @@ function found() {
 }
 function maker() {
   const w = st.wish;
-  return `<h2 class="sec">Szukaj kuponu, który się opłaca</h2><div class="card"><p>Powiedz, czego szukasz, a program sprawdzi wszystkie znane kursy. Gdy nic się nie opłaca, powie to wprost.</p>
+  return `<h2 class="sec">Ułóż kupon za mnie</h2><div class="card"><p>Powiedz, czego szukasz, a program sprawdzi wszystkie znane kursy. Gdy nic się nie opłaca, powie to wprost.</p>
 <div class="grid2">${field("w_odds", "Kurs łączny", w.odds, 'data-in="w_odds"', "zakres, np. 4–7, albo jedna liczba")}${field("w_value", "Value: zysk ze 100 zł, co najmniej", w.value, 'data-in="w_value" inputmode="text"', "3 zł to reguła programu; poniżej zera kupon traci")}</div>
 <div class="field"><span class="label">Ryzyko</span>${choice("risk", Object.entries(RISKS), w.risk)}<span class="hint">${esc(risk(w.risk))}</span></div>
 <div class="grid2"><div class="field"><span class="label">Typy na</span>${choice("group", Object.entries(KINDS), w.group)}</div>${select("wday", "Mecze", days(), w.day, 'data-ch="wday"')}</div></div><div id="found">${found()}</div>`;
@@ -206,12 +205,7 @@ export function couponPage() {
     lead: x.legs.length
       ? `<h2>${oftenLine(x.win)}</h2><p>Wpisz kurs, który daje bukmacher, i zobacz, czy się opłaca.</p>`
       : "<h2>Złóż swój kupon</h2><p>Program powie, jak często taki wchodzi i od jakiego kursu się opłaca.</p>",
-    body:
-      gone +
-      (x.legs.length ? mine(x) : "") +
-      (app.board.length ? talkCard() : "") +
-      (x.legs.length ? "" : EMPTY) +
-      (app.board.length ? maker() : ""),
+    body: gone + (x.legs.length ? mine(x) : EMPTY) + (app.board.length ? maker() : ""),
   };
 }
 

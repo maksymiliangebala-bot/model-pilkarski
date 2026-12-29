@@ -1,14 +1,11 @@
-// The conversation: questions about a match, on its card, and coupons put together from a description, there and on the
-// screen with the coupon (glue.js). The program answers the usual questions by itself from the numbers of the card, at
+// Questions about a match, on its card. The program answers the usual ones by itself from the numbers of the card, at
 // once, everywhere and without the internet. Any other goes to Claude together with these numbers: on claude.ai the page
 // asks on the account of whoever is reading (the capability `sample` of the artifact); elsewhere, as in the app for the
 // phone, the reader hands the question over to an app of their choice. Nothing leaves the page before somebody asks.
 import { reasons } from "./engine.js";
-import * as glue from "./glue.js";
-import { DEEDS, every, leg, MOST, people } from "./slip.js";
-import { app, keep, setPicks, st } from "./state.js";
-import { address, button, esc, note, pickButton, title } from "./ui.js";
-import { read } from "./wish.js";
+import { chances, DEEDS, people } from "./slip.js";
+import { app } from "./state.js";
+import { address, button, esc, note, title } from "./ui.js";
 import {
   backOf,
   bookName,
@@ -31,8 +28,7 @@ const $ = s => document.querySelector(s),
   name = (m, p) => pickName(p, m.home, m.away),
   chance = (m, p) => percent(m.chances[p].p),
   from = (m, p) => number(m.chances[p].min_odds),
-  ROOM = { match_id: "kupon" }, // the conversation about the coupon stands where that of a match does
-  current = () => (location.hash === "#kupon" ? ROOM : app.board.find(m => address(m.match_id) === location.hash)),
+  current = () => app.board.find(m => address(m.match_id) === location.hash),
   text = lines => lines.filter(Boolean).join(" ");
 
 // ---- the facts of the card without its marks ----
@@ -117,24 +113,17 @@ function worth(m) {
     list,
   ];
 }
-const likely = (m, ...picks) => picks.sort((a, b) => m.chances[b].p - m.chances[a].p),
-  winner = m => (m.chances["1"].p >= m.chances["2"].p ? ["1", "1X"] : ["2", "X2"]),
-  dearest = m => {
-    const x = m.offers.filter(o => !o.pick.startsWith("AH_")).sort((a, b) => b.play - a.play || b.ev - a.ev)[0];
-    return x ? [x.pick] : [];
-  };
-// The ready questions, how the words of another one begin that asks for the same, and the picks that the answer is about,
-// the main one first
+// The ready questions, and how the words of another one begin that asks for the same
 const READY = [
-  ["Kto wygra i dlaczego?", why, /\b(dlacz|czemu|skad|fawory|wygra|przegra|remis|szans)/, winner],
-  ["W jakiej są formie?", form, /\b(form|passa|serii|ostatni|tabel|bilans|u siebie|wyjez)/, () => []],
-  ["Czy obie strzelą?", both, /\b(btts|obie|oba|obydw)/, m => likely(m, "btts_yes", "btts_no")],
-  ["Ile będzie goli?", goals, /\b(gol|bram|over|under|powyzej|ponizej|wynik)/, m => likely(m, "over_2.5", "under_2.5")],
-  ["Czy jakiś kurs się opłaca?", worth, /\b(oplac|warto|warta|kurs|atrakc|value|zysk|zarob|postaw|obstaw)/, dearest],
+  ["Kto wygra i dlaczego?", why, /\b(dlacz|czemu|skad|fawory|wygra|przegra|remis|szans)/],
+  ["W jakiej są formie?", form, /\b(form|passa|serii|ostatni|tabel|bilans|u siebie|wyjez)/],
+  ["Czy obie strzelą?", both, /\b(btts|obie|oba|obydw)/],
+  ["Ile będzie goli?", goals, /\b(gol|bram|over|under|powyzej|ponizej|wynik)/],
+  ["Czy jakiś kurs się opłaca?", worth, /\b(oplac|warto|warta|kurs|atrakc|value|zysk|zarob|postaw|obstaw)/],
 ];
 const letters = s => s.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // prettier-ignore
 const deeds = (m, p, least) => {
-  const c = every(m);
+  const c = chances(m);
   return DEEDS.map(d => [deedName(d).toLowerCase(), c[`${d}@${p.id}`]])
     .filter(([, x]) => x >= least)
     .map(([d, x]) => `${d} ${percent(x)}`)
@@ -162,21 +151,17 @@ function onCard(m, asked) {
     ...m.missing.filter(fits).map(what => `Tego program jeszcze nie wie: ${what}.`),
   ];
 }
-// The answers of the program to a question in somebody's own words, [{ text, picks }]; none when it does not know what is
-// meant
+// The answers of the program to a question in somebody's own words; none when it does not know what is meant
 export function answers(m, question) {
   const asked = split(question),
     surname = p => split(p.name).filter((_, k, all) => k > 0 || all.length === 1),
     stem = x => (x.length > 4 ? x.slice(0, -1) : x), // Haaland and Haalanda, Bruno and Bruna
     who = people(m).filter(p => meant(surname(p).map(stem), asked)),
-    found = READY.map(([, say, begins, picks]) => [letters(question).search(begins), say, picks])
+    found = READY.map(([, say, begins]) => [letters(question).search(begins), say])
       .filter(([at]) => at >= 0)
       .sort((a, b) => a[0] - b[0]);
-  const list = [
-    ...who.slice(0, 2).map(p => ({ text: player(m, p), picks: ["goals_1", "shots_1"].map(d => `${d}@${p.id}`) })),
-    ...found.slice(0, 2).map(([, say, picks]) => ({ text: text(say(m)), picks: picks(m) })),
-  ];
-  return list.length ? list : onCard(m, asked).map(x => ({ text: x, picks: [] }));
+  const list = [...who.slice(0, 2).map(p => player(m, p)), ...found.slice(0, 2).map(([, say]) => text(say(m)))];
+  return list.length ? list : onCard(m, asked);
 }
 
 // ---- what the page knows about the match, for Claude ----
@@ -244,14 +229,13 @@ export function brief(m, whole = true) {
 }
 
 // ---- the conversation ----
-const talks = new Map(), // match -> what was said: { who: "me" | "program" | "claude", text, picks, of, coupon }
+const talks = new Map(), // match -> what was said: { who: "me" | "program" | "claude", text }
   drafts = {}, // match -> the question that is being typed
   KEPT = 12, // so much of it goes along with the next question
   GONE = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"]; // for good
 const FAILED = {
   not_granted: "Claude nie dostał zgody, żeby tu odpowiadać, więc odpowiadam sam.",
   rate_limited: "Limit pytań do Claude na teraz się skończył. Spróbuj później.",
-  invalid_json: "Claude odpowiedział niejasno, więc składam sam.",
   session_expired: "Zaloguj się na claude.ai jeszcze raz i powtórz pytanie.",
   refused: "Na to pytanie Claude nie odpowie. Zapytaj inaczej.",
 };
@@ -265,166 +249,83 @@ export const saved = () => [...talks]; // for the next version of the page, whic
 export function recall(list) {
   for (const [id, x] of list ?? []) talks.set(id, x.filter(t => t.text)); // prettier-ignore
 }
-const turn = (who, text, picks = [], m = null) => ({ who, text, picks, of: m?.match_id });
 const WHO = { program: "Program", claude: "Claude" };
-// The picks that an answer is about, one tap from the coupon
-function chips({ picks, of }) {
-  const m = picks?.length && app.board.find(x => x.match_id === of);
-  if (!m) return "";
-  const who = Object.fromEntries(m.people.map(x => [x.id, x.name])),
-    one = p => pickButton(m, p, upper(pickName(p, m.home, m.away, who)), every(m)[p] ?? leg(m, [p]).win, "q");
-  return `<div class="picks">${picks.map(one).join("")}</div>`;
-}
-function bubbles(m) {
-  const list = talk(m),
-    last = list.findLastIndex(x => x.coupon),
-    match = m === ROOM ? null : m;
-  const one = (x, k) =>
-    x.who === "me"
-      ? `<p class="me">${esc(x.text)}</p>`
-      : `<div class="it"><small>${WHO[x.who]}</small><p>${esc(x.text || "Myślę…")}</p>${chips(x)}</div>${x.coupon ? glue.card(x, k, { match, last: k === last }) : ""}`;
-  return list.map(one).join("");
-}
-const tap = q => button("say", esc(q), "", { q }),
-  row = list => (list.length ? `<div class="choice">${list.join("")}</div>` : "");
-// What the answers since the last coupon were about: "sklej z tego kupon" joins the main pick of each
-const told = turns => turns.slice(turns.findLastIndex(x => x.coupon) + 1).filter(x => x.picks?.length);
-// What can be said with one tap: after a coupon how to change it, after an answer a coupon from it, else how to begin
-function choices(m) {
-  const list = talk(m),
-    then = asking ? [] : glue.next(list.at(-1), m !== ROOM),
-    some = told(list).length ? [tap("Sklej z tego kupon")] : [];
-  if (then.length) return row(then.map(tap));
-  if (m === ROOM) return row(list.length ? some : glue.examples().map(tap));
-  const rest = READY.map(([q], k) => button("ready", esc(q), "", { k }));
-  return row(some.length ? [...some, ...rest] : [...rest, tap("Złóż kupon z tego meczu")]);
-}
-const buttons = m =>
-  (asking ? button("silence", "Zatrzymaj") : `<button class="main">${m === ROOM ? "Złóż" : "Zapytaj"}</button>`) +
+const bubbles = m =>
+  talk(m)
+    .map(({ who, text }) =>
+      who === "me"
+        ? `<p class="me">${esc(text)}</p>`
+        : `<p class="it"><small>${WHO[who]}</small>${esc(text || "Myślę…")}</p>`,
+    )
+    .join("");
+const buttons = () =>
+  (asking ? button("silence", "Zatrzymaj") : '<button class="main">Zapytaj</button>') +
   (hope ? "" : button("share", "Zapytaj Claude"));
-const ABOUT = {
-  room: "Kupon składa program ze swoich szans. Opis, którego nie rozumie, tłumaczy mu Claude, w ramach limitu Twojego konta.",
-  roomAlone:
-    "Proste opisy program rozumie sam, także bez internetu. Z trudniejszym pomoże „Zapytaj Claude”: w okienku udostępniania wybierz Claude, a jego odpowiedź skopiuj i wklej tutaj.",
-  match:
-    "Gotowe pytania wyjaśnia program i on składa kupony. Na inne odpowiada Claude na podstawie danych tego meczu, w ramach limitu Twojego konta. Może się mylić: liczby sprawdź na karcie.",
-  matchAlone:
-    "Program odpowiada sam, także bez internetu, ale rozumie tylko proste pytania. „Zapytaj Claude” przekazuje pytanie razem z danymi meczu: w okienku udostępniania wybierz Claude albo „Kopiuj” i wklej je w Claude.",
-};
-const inside = (m, label, hint) =>
-  `<div id="talk" aria-live="polite" aria-busy="${Boolean(asking)}">${bubbles(m)}</div><div id="say">${choices(m)}</div>
-<form data-sub="ask"><div class="field"><label for="q">${label}</label><textarea id="q" rows="2" maxlength="4000" enterkeyhint="send" autocomplete="off" data-in="ask" data-send placeholder="${esc(hint)}">${esc(drafts[m.match_id] ?? "")}</textarea></div><div class="buttons">${buttons(m)}</div></form>
-${note(ABOUT[(m === ROOM ? "room" : "match") + (hope ? "" : "Alone")])}`;
+const about = () =>
+  hope
+    ? "Gotowe pytania wyjaśnia program. Na Twoje odpowiada Claude na podstawie danych tego meczu, w ramach limitu Twojego konta. Może się mylić: liczby sprawdź na karcie."
+    : "Program odpowiada sam, także bez internetu, ale rozumie tylko proste pytania. „Zapytaj Claude” przekazuje pytanie razem z danymi meczu: w okienku udostępniania wybierz Claude albo „Kopiuj” i wklej je w Claude.";
 export const talkFold = m =>
-  `<details class="fold" id="chat"${talk(m).length ? " open" : ""}><summary>Zapytaj o ten mecz</summary>${inside(m, "Twoje pytanie albo typy na kupon", `np. dlaczego nie ${m[m.chances["1"].p >= m.chances["2"].p ? "away" : "home"]}?`)}</details>`;
-// The same on the screen with the coupon: a description becomes a coupon
-export const talkCard = () =>
-  `<section class="card" id="chat"><h3>Opisz kupon, a go złożę</h3><p>Napisz zwykłymi słowami, czego chcesz: ile meczów, kiedy, jaki kurs. Możesz też wkleić typy z rozmowy z chatbotem.</p>${inside(ROOM, "Jaki ma być kupon?", "np. 3 mecze na jutro, kurs około 5, bez remisów")}</section>`;
+  `<details class="fold" id="chat"${talk(m).length ? " open" : ""}><summary>Zapytaj o ten mecz</summary>
+<div class="choice">${READY.map(([q], k) => button("ready", esc(q), "", { k })).join("")}</div>
+<div id="talk" aria-live="polite" aria-busy="${Boolean(asking)}">${bubbles(m)}</div>
+<form data-sub="ask"><div class="field"><label for="q">Twoje pytanie</label><input id="q" value="${esc(drafts[m.match_id] ?? "")}" autocomplete="off" maxlength="600" enterkeyhint="send" data-in="ask" placeholder="np. dlaczego nie ${esc(m[m.chances["1"].p >= m.chances["2"].p ? "away" : "home"])}?"></div><div class="buttons">${buttons()}</div></form>
+${note(about())}</details>`;
 
-// The conversation on the screen as it stands now. asked: something was added there, so go to it
+// The conversation of the match on the screen as it stands now. asked: something was added there, so go to it
 function show(asked = null) {
   const m = current(),
     box = $("#talk");
   if (!m || !box) return;
   box.innerHTML = bubbles(m);
   box.setAttribute("aria-busy", Boolean(asking));
-  $("#chat form .buttons").innerHTML = buttons(m);
-  $("#say").innerHTML = choices(m);
-  if (asked?.match_id !== m.match_id) return;
-  // a coupon is longer than the screen of a phone: begin with what was asked
-  const long = talk(m).at(-1)?.coupon,
-    mine = box.querySelectorAll(".me");
-  (long ? mine[mine.length - 1] : box.lastElementChild)?.scrollIntoView({ block: long ? "start" : "nearest" });
+  $("#chat .buttons").innerHTML = buttons();
+  if (asked?.match_id === m.match_id) box.lastElementChild?.scrollIntoView({ block: "nearest" });
 }
-// Who answers has changed, and with it the whole part of the screen
+// Who answers has changed, and with it the whole part of the card
 function again() {
   const m = current(),
     box = $("#chat");
   if (!m || !box) return;
   const { open } = box;
-  box.outerHTML = m === ROOM ? talkCard() : talkFold(m);
-  if (m !== ROOM) $("#chat").open = open;
+  box.outerHTML = talkFold(m);
+  $("#chat").open = open;
 }
-function put(m, ...turns) {
-  talk(m).push(...turns);
+function put(m, who, text) {
+  talk(m).push({ who, text });
   show(m);
 }
-// The program's own answers to a question about a match, in the conversation of m
-function byItself(m, about, question, x) {
-  const lacks = glue.lacks(x).join("\n"),
-    none = hope
-      ? "Na to sam nie odpowiem. Spróbuj gotowych pytań."
-      : "Na to sam nie odpowiem. „Zapytaj Claude” wyśle to pytanie razem z danymi meczu.",
-    list = answers(about, question);
-  if (m !== about && !list.length && !lacks) list.push({ text: text(why(about)), picks: winner(about) });
-  const named = m === about ? "" : `${title(about)}. `;
-  put(
-    m,
-    ...(list.length
-      ? list.map(x => turn("program", named + x.text, x.picks, about))
-      : [turn("program", lacks || none)]),
-  );
+function byItself(m, question) {
+  const none = hope
+    ? "Na to sam nie odpowiem. Spróbuj gotowych pytań."
+    : "Na to sam nie odpowiem. „Zapytaj Claude” wyśle to pytanie razem z danymi meczu.";
+  put(m, "program", answers(m, question).join("\n\n") || none);
 }
-const spoken = m =>
-  talk(m)
-    .filter(x => x.text)
-    .slice(-KEPT);
-// Claude's answer to a question about a match, from the numbers of its card
-async function explain(m, options) {
-  const input = [
-    { role: "user", content: `${RULES}\n\n${brief(m)}` },
-    ...spoken(m).map(x => ({ role: x.who === "me" ? "user" : "assistant", content: x.text })),
-  ];
-  const x = await sample(input, options),
-    picks = read(x.text, { board: [m], now: app.now, match: m }).wish.fixed[m.match_id] ?? []; // what it speaks of
-  return turn("claude", x.truncated ? `${x.text}…` : x.text, picks.filter(p => !p.startsWith("score_")).slice(0, 4), m);
-}
-// Claude's reading of a description; the coupon itself is the program's
-async function translate(m, room, { signal }) {
-  const half = e => Promise.reject({ code: e?.code }), // what there is of the JSON is nothing to read
-    json = await sample.json(glue.prompt(spoken(m), room.was), { cache: false, signal }).catch(half),
-    x = glue.heard(json),
-    say = typeof json?.say === "string" ? json.say : "";
-  return x ? { ...glue.answer(x, { ...room, say }), who: "claude" } : turn("claude", say || glue.HELP);
-}
-// One question at a time goes to Claude. When it does not answer, the program says why, and where it never will, or always
-// can, does by itself what it can
-async function byClaude(m, what, otherwise, always) {
+async function byClaude(m, question) {
   const turns = talk(m),
-    answer = turn("claude", ""),
-    { signal } = (asking = new AbortController());
+    answer = { who: "claude", text: "" },
+    input = [
+      { role: "user", content: `${RULES}\n\n${brief(m)}` },
+      ...turns.slice(-KEPT).map(x => ({ role: x.who === "me" ? "user" : "assistant", content: x.text })),
+    ];
+  const { signal } = (asking = new AbortController());
   turns.push(answer);
   show(m);
-  let failed = null;
   try {
-    Object.assign(answer, await what({ cache: false, signal, onText: x => ((answer.text = x.text), show()) }));
+    const x = await sample(input, { cache: false, signal, onText: x => ((answer.text = x.text), show()) });
+    answer.text = x.truncated ? `${x.text}…` : x.text;
   } catch (e) {
-    failed = e?.code ?? "unknown";
+    const code = e?.code;
     answer.text = e?.text ?? "";
     if (!answer.text) turns.splice(turns.indexOf(answer), 1);
-    if (GONE.includes(failed)) sample = hope = false;
-    if (failed !== "cancelled")
-      turns.push(turn("program", FAILED[failed] ?? "Claude teraz nie odpowiada. Spróbuj jeszcze raz."));
+    if (GONE.includes(code)) sample = hope = false;
+    if (code !== "cancelled")
+      turns.push({ who: "program", text: FAILED[code] ?? "Claude teraz nie odpowiada. Spróbuj jeszcze raz." });
+    if (!hope) byItself(m, question);
   }
   asking = null;
-  if (!hope) again();
-  if (failed && (!hope || (always && !["cancelled", "refused"].includes(failed)))) otherwise();
-  else show(answer.coupon ? m : null);
-}
-async function ask(m, question) {
-  if (!m || !question || asking) return;
-  const turns = talk(m),
-    match = m === ROOM ? null : m,
-    room = { match, was: glue.before(turns), told: told(turns), seen: turns.filter(x => x.coupon).map(x => x.coupon.picks) }, // prettier-ignore
-    x = glue.understand(question, room),
-    about = x.match ?? match, // the match that a question is about
-    coupon = x.about || !about,
-    alone = () => (coupon ? put(m, glue.answer(x, room)) : byItself(m, about, question, x));
-  put(m, turn("me", question));
-  if ((x.about && (x.clear || x.trouble)) || (!x.about && about && about !== match)) return alone();
-  await connect();
-  if (!sample) return alone();
-  return byClaude(m, o => (coupon ? translate(m, room, o) : explain(m, o)), alone, coupon);
+  if (hope) show();
+  else again();
 }
 
 // ---- for the page ----
@@ -443,53 +344,25 @@ export const sent = {
       question = $("#q").value.trim();
     if (!m || !question || asking) return;
     drafts[m.match_id] = $("#q").value = "";
-    return ask(m, question);
+    put(m, "me", question);
+    await connect();
+    if (sample) return byClaude(m, question);
+    byItself(m, question);
   },
 };
 export const actions = {
   ready({ dataset: { k } }) {
     const m = current(),
-      [question, what, , picks] = READY[k];
-    if (m && !asking) put(m, turn("me", question), turn("program", text(what(m)), picks(m), m));
+      [question, say] = READY[k];
+    if (!m || asking) return;
+    put(m, "me", question);
+    put(m, "program", text(say(m)));
   },
-  say: ({ dataset: { q } }) => ask(current(), q),
   silence: () => asking?.abort(),
-  // The coupon of an answer becomes the reader's; on the card of a match its picks join the others
-  glue({ dataset: { n } }) {
-    const m = current(),
-      { coupon } = talk(m)[+n],
-      was = st.slip,
-      left = Object.entries(coupon.picks).filter(([id]) => app.board.some(x => x.match_id === id)),
-      picks = { ...(m === ROOM ? {} : was.picks), ...Object.fromEntries(left) };
-    if (Object.keys(picks).length > MOST) return app.tell(`Na jednym kuponie może być najwyżej ${MOST} meczów.`);
-    talk(m)[+n].taken = true;
-    setPicks(picks);
-    if (coupon.wish.stake) st.slip.stake = String(coupon.wish.stake).replace(".", ",");
-    keep();
-    app.draw();
-    if (m === ROOM) scrollTo({ top: 0 });
-    const said =
-      m !== ROOM
-        ? "Dodane do Twojego kuponu."
-        : Object.keys(was.picks).length
-          ? "Zastąpił Twój poprzedni kupon."
-          : "To teraz Twój kupon. Wpisz kurs swojego bukmachera.";
-    app.tell(said, () => {
-      st.slip = was;
-      keep();
-      app.draw();
-    });
-  },
   async share() {
     const m = current(),
-      turns = talk(m),
-      last = turns.findLastIndex(x => x.who === "me"),
-      draft = drafts[m.match_id]?.trim(),
-      asked = draft || turns[last]?.text,
-      text =
-        m === ROOM
-          ? glue.handover(asked, glue.before(draft ? turns : turns.slice(0, Math.max(last, 0))))
-          : `${asked || "Co warto wiedzieć o tym meczu?"}\n\n${ASKED}\n\n${brief(m, false)}`;
+      asked = drafts[m.match_id]?.trim() || talk(m).findLast(x => x.who === "me")?.text,
+      text = `${asked || "Co warto wiedzieć o tym meczu?"}\n\n${ASKED}\n\n${brief(m, false)}`;
     try {
       if (navigator.share) return await navigator.share({ text });
     } catch (e) {
@@ -497,7 +370,7 @@ export const actions = {
     }
     try {
       await navigator.clipboard.writeText(text);
-      app.tell(m === ROOM ? "Skopiowane. Wklej to w Claude, a odpowiedź tutaj." : "Skopiowane. Wklej to w Claude.");
+      app.tell("Skopiowane. Wklej to w Claude.");
     } catch {
       app.tell("Nie udało się skopiować pytania.");
     }

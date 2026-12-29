@@ -1,8 +1,8 @@
 // The list of matches and the page of one match, with the bet builder.
 import { talkFold } from "./chat.js";
 import { COMBINED, doubts, effects, GOALS, newer, reasons } from "./engine.js";
-import { DEEDS, every, offered, people, tap } from "./slip.js";
-import { app, keep, setPicks, st } from "./state.js";
+import { chances, DEEDS, offered, people, tap } from "./slip.js";
+import { app, keep, st } from "./state.js";
 import {
   address,
   amount,
@@ -222,6 +222,8 @@ const IN = {
   teams: ["Gole drużyn", "Połowy"],
   rare: ["Rzadsze typy", "Dokładny wynik"],
 };
+const SAID = new WeakMap(); // the chances of a match do not change while it is on the screen
+const every = m => SAID.get(m) || SAID.set(m, chances(m)).get(m);
 const TOP = 6; // players of a team before the others are folded
 function players(m, p) {
   const who = people(m),
@@ -512,6 +514,10 @@ export function matchPage(m, money) {
 
 // ---- what clicks and typing do ----
 const current = () => app.board.find(m => address(m.match_id) === location.hash);
+export function setPicks(picks, odds = {}, total = "") {
+  st.slip = { ...st.slip, picks, odds, total };
+  keep();
+}
 export const actions = {
   pick(b) {
     const { m: id, p } = b.dataset,

@@ -190,12 +190,6 @@ document.addEventListener("change", e => {
   act(e.target);
   keep();
 });
-document.addEventListener("keydown", e => {
-  // Enter sends what stands in the field of the conversation, as people expect of a chat
-  if (e.key !== "Enter" || e.shiftKey || e.isComposing || !e.target.matches?.("[data-send]")) return;
-  e.preventDefault();
-  e.target.form.requestSubmit();
-});
 document.addEventListener("submit", e => {
   e.preventDefault();
   SENT[e.target.dataset.sub]?.(e.target);

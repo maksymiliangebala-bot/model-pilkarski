@@ -90,7 +90,6 @@ export const legs = (c, drop = false) =>
         x.kickoff && moment(x.kickoff),
         x.win != null && `szansa ${percent(x.win)}`,
         x.odds && `kurs ${number(x.odds)}`,
-        x.near && `kurs ok. ${number(x.near)}`, // an estimate (compose.js)
       ].filter(Boolean);
       const lines = legPicks(x).map(([text, state], k) => {
         const [sign, kind] = MARKS[state] || [];

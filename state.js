@@ -61,10 +61,5 @@ export function keep(auto = false) {
     app.kept = false;
   }
 }
-// Other picks on the coupon; the price of the whole coupon is another one then
-export function setPicks(picks, odds = {}, total = "") {
-  st.slip = { ...st.slip, picks, odds, total };
-  keep();
-}
 // The wallet as another tab of this page has just left it
 export const elsewhere = event => event.key === KEYS.wallet && (Object.assign(purse, empty(), read(KEYS.wallet)), true);

@@ -59,8 +59,6 @@ export function chances(m) {
   for (const p of people(m)) for (const [deed, x] of Object.entries(model(m).alone(p.id))) out[`${deed}@${p.id}`] = x;
   return out;
 }
-const SAID = new WeakMap();
-export const every = m => SAID.get(m) || SAID.set(m, chances(m)).get(m); // they stay while the match is judged the same
 
 // The picks of a match after a tap: a second tap takes a pick off; one that cannot come in with the new one, or that
 // says nothing beyond it, gives way. Throws an Error with a Polish text for what cannot be joined.
